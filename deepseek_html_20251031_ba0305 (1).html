@@ -1,0 +1,2444 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Pengingat Kegiatan & Tryout</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        }
+    </script>
+    <style>
+        .smooth-transition {
+            transition: all 0.3s ease;
+        }
+        
+        /* Chart Styles */
+        .chart-container {
+            position: relative;
+            height: 200px;
+            margin: 20px 0;
+        }
+        
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 300px;
+            }
+        }
+        
+        @media (min-width: 1024px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        
+        .chart-line {
+            fill: none;
+            stroke: url(#line-gradient);
+            stroke-width: 3;
+        }
+        
+        .chart-area {
+            fill: url(#area-gradient);
+            opacity: 0.3;
+        }
+        
+        .chart-point {
+            fill: #4f46e5;
+            stroke: white;
+            stroke-width: 2;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .chart-point:hover {
+            fill: #3730a3;
+            r: 6;
+        }
+        
+        .chart-tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 10;
+        }
+
+        /* Grid lines untuk dark mode */
+        .dark .chart-grid-line {
+            stroke: #374151 !important;
+            stroke-dasharray: 2;
+        }
+
+        /* Grid lines untuk light mode */
+        .chart-grid-line {
+            stroke: #e5e7eb !important;
+            stroke-dasharray: 2;
+        }
+
+        /* Text color untuk dark mode */
+        .dark .chart-axis-text {
+            fill: #9ca3af !important;
+        }
+
+        /* Text color untuk light mode */
+        .chart-axis-text {
+            fill: #6b7280 !important;
+        }
+
+        /* Settings Popup */
+        .settings-popup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .settings-content {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        @media (min-width: 768px) {
+            .settings-content {
+                max-width: 500px;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .settings-content {
+                max-width: 600px;
+            }
+        }
+
+        .dark .settings-content {
+            background: #1f2937;
+        }
+
+        /* Delete Confirmation Popup */
+        .delete-popup {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .delete-content {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            width: 90%;
+            max-width: 300px;
+            text-align: center;
+        }
+
+        @media (min-width: 768px) {
+            .delete-content {
+                max-width: 400px;
+            }
+        }
+
+        .dark .delete-content {
+            background: #1f2937;
+        }
+
+        /* Error message styling */
+        .error-message {
+            color: #dc2626;
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+            display: none;
+        }
+
+        .dark .error-message {
+            color: #f87171;
+        }
+
+        /* Custom styles for profile page */
+        .avatar-upload {
+            position: relative;
+            display: inline-block;
+        }
+
+        .avatar-upload input {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .stat-card {
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        /* Responsive Layout */
+        @media (min-width: 768px) {
+            .desktop-sidebar {
+                display: flex;
+                flex-direction: column;
+                width: 280px;
+                border-right: 1px solid #e5e7eb;
+                height: 100vh;
+                position: fixed;
+                left: 0;
+                top: 0;
+                overflow-y: auto;
+            }
+
+            .dark .desktop-sidebar {
+                border-right-color: #374151;
+            }
+
+            .desktop-main {
+                flex: 1;
+                overflow-y: auto;
+                margin-left: 280px;
+                height: 100vh;
+            }
+
+            .mobile-bottom-nav {
+                display: none;
+            }
+
+            .desktop-layout {
+                display: flex;
+                height: 100vh;
+            }
+        }
+
+        @media (max-width: 767px) {
+            .desktop-sidebar {
+                display: none;
+            }
+
+            .desktop-layout {
+                display: block;
+            }
+            
+            .desktop-main {
+                margin-left: 0;
+            }
+        }
+
+        /* Container max width for larger screens */
+        .app-container {
+            max-width: 1920px;
+            margin: 0 auto;
+        }
+
+        @media (min-width: 1024px) {
+            .content-wrapper {
+                max-width: 1400px;
+                margin: 0 auto;
+                padding: 0 2rem;
+            }
+        }
+
+        /* Responsive grid adjustments */
+        @media (min-width: 768px) and (max-width: 1023px) {
+            .stats-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .stats-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        /* Activity card responsive */
+        @media (min-width: 1024px) {
+            .activities-grid {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1rem;
+            }
+        }
+
+        @media (min-width: 1400px) {
+            .activities-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        /* Desktop sidebar styling */
+        .sidebar-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            transition: all 0.2s;
+            cursor: pointer;
+            width: 100%;
+            text-align: left;
+            border: none;
+            background: transparent;
+            color: #6b7280; /* Default text color for unselected items */
+        }
+
+        .sidebar-nav-item:hover {
+            background: #f3f4f6;
+        }
+
+        .dark .sidebar-nav-item {
+            color: #9ca3af; /* Default text color for unselected items in dark mode */
+        }
+
+        .dark .sidebar-nav-item:hover {
+            background: #374151;
+        }
+
+        .sidebar-nav-item.active {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .dark .sidebar-nav-item.active {
+            background: #3b82f6;
+            color: white;
+        }
+
+        /* Scrollbar styling - HIDDEN */
+        .custom-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .custom-scrollbar {
+            -ms-overflow-style: none;  /* IE and Edge */
+            scrollbar-width: none;  /* Firefox */
+        }
+
+        /* Responsive padding adjustments */
+        @media (min-width: 1024px) {
+            .responsive-padding {
+                padding: 2rem;
+            }
+        }
+        
+        /* Fix untuk form select yang tidak terlihat di dark mode */
+        select {
+            background-color: white;
+            color: #1f2937;
+        }
+        
+        .dark select {
+            background-color: #374151;
+            color: #f9fafb;
+        }
+        
+        /* Fix untuk input form di dark mode */
+        input, textarea {
+            background-color: white;
+            color: #1f2937;
+        }
+        
+        .dark input, .dark textarea {
+            background-color: #374151;
+            color: #f9fafb;
+        }
+        
+        /* Fix untuk dropdown bulan di settings */
+        #month-filter, #start-month, #end-month {
+            background-color: white;
+            color: #1f2937;
+        }
+        
+        .dark #month-filter, .dark #start-month, .dark #end-month {
+            background-color: #374151;
+            color: #f9fafb;
+        }
+        
+        /* Custom Alert Styling */
+        .custom-alert {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 16px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            max-width: 400px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transform: translateX(150%);
+            transition: transform 0.3s ease;
+        }
+        
+        .custom-alert.show {
+            transform: translateX(0);
+        }
+        
+        .custom-alert.success {
+            background-color: #d1fae5;
+            color: #065f46;
+            border-left: 4px solid #10b981;
+        }
+        
+        .dark .custom-alert.success {
+            background-color: #064e3b;
+            color: #a7f3d0;
+            border-left: 4px solid #10b981;
+        }
+        
+        .custom-alert.info {
+            background-color: #dbeafe;
+            color: #1e40af;
+            border-left: 4px solid #3b82f6;
+        }
+        
+        .dark .custom-alert.info {
+            background-color: #1e3a8a;
+            color: #93c5fd;
+            border-left: 4px solid #3b82f6;
+        }
+        
+        .custom-alert.warning {
+            background-color: #fef3c7;
+            color: #92400e;
+            border-left: 4px solid #f59e0b;
+        }
+        
+        .dark .custom-alert.warning {
+            background-color: #78350f;
+            color: #fcd34d;
+            border-left: 4px solid #f59e0b;
+        }
+        
+        .custom-alert.error {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border-left: 4px solid #ef4444;
+        }
+        
+        .dark .custom-alert.error {
+            background-color: #7f1d1d;
+            color: #fca5a5;
+            border-left: 4px solid #ef4444;
+        }
+        
+        .custom-alert-icon {
+            flex-shrink: 0;
+        }
+        
+        .custom-alert-close {
+            background: none;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            margin-left: auto;
+            opacity: 0.7;
+        }
+        
+        .custom-alert-close:hover {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-white dark:bg-gray-900">
+    <!-- Custom Alert Container -->
+    <div id="custom-alert-container"></div>
+    
+    <div id="app" class="min-h-screen app-container">
+        <div class="bg-white dark:bg-gray-900 min-h-screen desktop-layout">
+            <!-- Desktop Sidebar -->
+            <div class="desktop-sidebar bg-white dark:bg-gray-800 custom-scrollbar">
+                <div class="p-6 border-b border-gray-200 dark:border-gray-700">
+                    <div class="flex items-center gap-3 mb-4">
+                        <img id="sidebar-avatar" src="" alt="Profile" class="w-12 h-12 rounded-full border-2 border-blue-500 object-cover"/>
+                        <div>
+                            <h2 id="sidebar-name" class="font-bold text-gray-800 dark:text-white">Halo, User</h2>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Semangat belajar!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <nav class="p-4" id="desktop-nav">
+                    <!-- Will be populated by JavaScript -->
+                </nav>
+
+                <div class="mt-auto p-4 border-t border-gray-200 dark:border-gray-700">
+                    <button onclick="toggleTheme()" class="sidebar-nav-item w-full">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                            <use id="theme-icon" href="#moon-icon" />
+                        </svg>
+                        <span id="theme-text" class="text-sm">Mode Gelap</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Content Area -->
+            <div class="desktop-main">
+                <div class="max-w-full lg:max-w-none mx-auto">
+                    <div id="main-content"></div>
+                </div>
+            </div>
+                
+            <!-- Mobile Bottom Navigation -->
+            <div class="mobile-bottom-nav fixed bottom-0 left-0 right-0 bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 z-50">
+                <div class="max-w-md mx-auto">
+                    <div class="flex justify-around py-2" id="bottom-nav"></div>
+                </div>
+            </div>
+
+            <!-- Notifications Panel -->
+            <div id="notifications-panel" class="fixed inset-0 bg-black bg-opacity-50 z-50 items-end hidden">
+                <div class="bg-white dark:bg-gray-800 w-full max-w-md mx-auto rounded-t-xl p-4 max-h-96 overflow-y-auto">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Notifikasi</h3>
+                        <button onclick="toggleNotifications()" class="text-gray-500 dark:text-gray-400">✕</button>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-700">
+                            <p class="text-sm text-blue-800 dark:text-blue-200">Waktunya belajar! Kegiatan "Belajar Matematika" akan dimulai dalam 10 menit.</p>
+                        </div>
+                        <div class="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-700">
+                            <p class="text-sm text-green-800 dark:text-green-200">Selamat! Kamu telah menyelesaikan 5 kegiatan hari ini.</p>
+                        </div>
+                        <div class="p-3 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg border border-yellow-200 dark:border-yellow-700">
+                            <p class="text-sm text-yellow-800 dark:text-yellow-200">Kamu telah mencapai streak 15 hari berturut-turut!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Popup -->
+            <div id="settings-popup" class="settings-popup hidden">
+                <div class="settings-content">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Pengaturan Analisis</h3>
+                        <button onclick="toggleSettingsPopup()" class="text-gray-500 dark:text-gray-400">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
+                    </div>
+                    
+                    <div class="space-y-6">
+                        <!-- Filter Data -->
+                        <div>
+                            <h4 class="font-medium text-gray-800 dark:text-white mb-3">Filter Data</h4>
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-sm text-gray-700 dark:text-gray-300 mb-1">Bulan</label>
+                                    <select id="month-filter" class="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm">
+                                        <option value="all">Semua Bulan</option>
+                                    </select>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-sm text-gray-700 dark:text-gray-300 mb-1">Dari Bulan</label>
+                                        <select id="start-month" class="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm">
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm text-gray-700 dark:text-gray-300 mb-1">Sampai Bulan</label>
+                                        <select id="end-month" class="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white text-sm">
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tipe Data -->
+                        <div>
+                            <h4 class="font-medium text-gray-800 dark:text-white mb-3">Tipe Data</h4>
+                            <div class="space-y-2">
+                                <label class="flex items-center">
+                                    <input type="radio" name="data-type" value="score" checked class="mr-2" onchange="changeDataType('score')">
+                                    <span class="text-gray-700 dark:text-gray-300">Rata-rata Score</span>
+                                </label>
+                                <label class="flex items-center">
+                                    <input type="radio" name="data-type" value="correct" class="mr-2" onchange="changeDataType('correct')">
+                                    <span class="text-gray-700 dark:text-gray-300">Jumlah Benar</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Opsi Ekspor -->
+                        <div>
+                            <h4 class="font-medium text-gray-800 dark:text-white mb-3">Ekspor Data</h4>
+                            <button onclick="exportToPDF()" class="w-full bg-blue-500 text-white py-2 px-4 rounded-lg hover:bg-blue-600 transition-colors">
+                                Ekspor ke PDF
+                            </button>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-2">*Fitur akan segera hadir</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Delete Confirmation Popup -->
+            <div id="delete-popup" class="delete-popup hidden">
+                <div class="delete-content">
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Konfirmasi Hapus</h3>
+                    <p class="text-gray-600 dark:text-gray-300 mb-6">Apakah Anda yakin ingin menghapus jadwal ini?</p>
+                    <div class="flex gap-3">
+                        <button id="confirm-delete" class="flex-1 bg-red-500 text-white py-2 px-4 rounded-lg hover:bg-red-600 transition-colors">Ya</button>
+                        <button onclick="hideDeletePopup()" class="flex-1 bg-gray-500 text-white py-2 px-4 rounded-lg hover:bg-gray-600 transition-colors">Batal</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reset Data Confirmation Popup -->
+            <div id="reset-popup" class="delete-popup hidden">
+                <div class="delete-content">
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white mb-4">Konfirmasi Reset Data</h3>
+                    <p class="text-gray-600 dark:text-gray-300 mb-6">Semua data akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.</p>
+                    <div class="flex gap-3">
+                        <button id="confirm-reset" class="flex-1 bg-red-500 text-white py-2 px-4 rounded-lg hover:bg-red-600 transition-colors">Reset Data</button>
+                        <button onclick="hideResetPopup()" class="flex-1 bg-gray-500 text-white py-2 px-4 rounded-lg hover:bg-gray-600 transition-colors">Batal</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Edit Profile Popup -->
+            <div id="edit-profile-popup" class="settings-popup hidden">
+                <div class="settings-content">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Edit Profil</h3>
+                        <button onclick="hideEditProfilePopup()" class="text-gray-500 dark:text-gray-400">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div class="flex flex-col items-center mb-6">
+                            <div class="avatar-upload mb-4">
+                                <img id="profile-avatar-preview" src="" alt="Profile" class="w-20 h-20 rounded-full border-4 border-blue-500 object-cover"/>
+                                <input type="file" id="avatar-upload-input" accept="image/*" onchange="handleAvatarUpload(event)"/>
+                                <div class="absolute bottom-0 right-0 bg-blue-500 text-white p-1 rounded-full">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                        <use href="#edit-icon" />
+                                    </svg>
+                                </div>
+                            </div>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Klik avatar untuk mengubah foto</p>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nama Lengkap</label>
+                            <input type="text" id="edit-profile-name" value="" class="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"/>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email</label>
+                            <input type="email" id="edit-profile-email" value="" class="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"/>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Target Universitas</label>
+                            <input type="text" id="edit-profile-university" value="" class="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Contoh: Universitas Indonesia"/>
+                        </div>
+                        
+                        <button onclick="saveProfileChanges()" class="w-full bg-blue-500 text-white py-3 rounded-lg font-medium hover:bg-blue-600 transition-colors">
+                            Simpan Perubahan
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SVG Icons (Inline) -->
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+        <!-- Home Icon -->
+        <symbol id="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </symbol>
+
+        <!-- Plus Icon -->
+        <symbol id="plus-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+        </symbol>
+
+        <!-- Chart Icon -->
+        <symbol id="chart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+        </symbol>
+
+        <!-- User Icon -->
+        <symbol id="user-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+        </symbol>
+
+        <!-- Bell Icon -->
+        <symbol id="bell-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </symbol>
+
+        <!-- Settings Icon -->
+        <symbol id="settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </symbol>
+
+        <!-- Activity Icons -->
+        <symbol id="book-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+        </symbol>
+
+        <symbol id="dumbbell-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6.26 6.26L3 9.5l2.74 3.24"></path>
+            <path d="M17.74 17.74L21 14.5l-2.74-3.24"></path>
+            <path d="M9.5 3l3.24 2.74"></path>
+            <path d="M14.5 21l-3.24-2.74"></path>
+            <line x1="6.26" y1="6.26" x2="17.74" y2="17.74"></line>
+            <line x1="6.26" y1="17.74" x2="17.74" y2="6.26"></line>
+        </symbol>
+
+        <symbol id="heart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+        </symbol>
+
+        <symbol id="activity-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+        </symbol>
+
+        <!-- Check and X Icons -->
+        <symbol id="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </symbol>
+
+        <symbol id="x-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+        </symbol>
+
+        <!-- Edit and Trash Icons -->
+        <symbol id="edit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+        </symbol>
+
+        <symbol id="trash-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </symbol>
+
+        <!-- Calendar Icon -->
+        <symbol id="calendar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+        </symbol>
+
+        <!-- Award Icon -->
+        <symbol id="award-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="8" r="7"></circle>
+            <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline>
+        </symbol>
+
+        <!-- Download Icon -->
+        <symbol id="download-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+        </symbol>
+
+        <!-- Upload Icon -->
+        <symbol id="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+        </symbol>
+
+        <!-- Clock Icon -->
+        <symbol id="clock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+        </symbol>
+
+        <!-- Target Icon -->
+        <symbol id="target-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <circle cx="12" cy="12" r="6"></circle>
+            <circle cx="12" cy="12" r="2"></circle>
+        </symbol>
+
+        <!-- Alert Circle Icon -->
+        <symbol id="alert-circle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </symbol>
+
+        <!-- Sun and Moon Icons -->
+        <symbol id="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </symbol>
+
+        <symbol id="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </symbol>
+
+        <!-- Help Icon -->
+        <symbol id="help-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </symbol>
+
+        <!-- University Icon -->
+        <symbol id="university-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 14l9-5-9-5-9 5 9 5z"></path>
+            <path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"></path>
+            <path d="M12 14v6"></path>
+            <path d="M12 20.055V24"></path>
+        </symbol>
+    </svg>
+
+    <script>
+        let state = {
+            currentView: 'home',
+            previousView: 'home',
+            activities: JSON.parse(localStorage.getItem('activities')) || [
+                { id: 1, title: 'Belajar Matematika', description: 'Latihan soal integral dan turunan', time: '09:00', category: 'belajar', completed: false, date: new Date().toISOString().split('T')[0], priority: 'tinggi', duration: 60 },
+                { id: 2, title: 'Olahraga Pagi', description: 'Jogging 30 menit di taman', time: '06:30', category: 'olahraga', completed: true, date: new Date().toISOString().split('T')[0], priority: 'sedang', duration: 30 },
+                { id: 3, title: 'Minum Obat', description: 'Vitamin C dan multivitamin', time: '13:00', category: 'kesehatan', completed: false, date: new Date().toISOString().split('T')[0], priority: 'tinggi', duration: 5 },
+                { id: 4, title: 'Review Materi Fisika', description: 'Bab gerak parabola dan gelombang', time: '15:00', category: 'belajar', completed: false, date: new Date().toISOString().split('T')[0], priority: 'rendah', duration: 45 },
+                { id: 5, title: 'Meditasi', description: 'Relaksasi dan fokus mental', time: '19:00', category: 'kesehatan', completed: false, date: new Date().toISOString().split('T')[0], priority: 'rendah', duration: 15 }
+            ],
+            tryoutResults: JSON.parse(localStorage.getItem('tryoutResults')) || [
+                { id: 1, name: 'Tryout UTBK 2024', date: '2024-01-15', PU: { correct: 15, score: 800 }, PPU: { correct: 20, score: 750 }, PBM: { correct: 18, score: 780 }, PK: { correct: 22, score: 820 }, LBI: { correct: 25, score: 790 }, LBE: { correct: 30, score: 810 }, PM: { correct: 18, score: 770 }},
+                { id: 2, name: 'Tryout Ruang Guru', date: '2024-01-22', PU: { correct: 16, score: 820 }, PPU: { correct: 19, score: 770 }, PBM: { correct: 17, score: 800 }, PK: { correct: 21, score: 840 }, LBI: { correct: 24, score: 810 }, LBE: { correct: 28, score: 830 }, PM: { correct: 19, score: 790 }},
+                { id: 3, name: 'Tryout Zenius', date: '2024-01-29', PU: { correct: 18, score: 850 }, PPU: { correct: 22, score: 800 }, PBM: { correct: 20, score: 830 }, PK: { correct: 24, score: 860 }, LBI: { correct: 26, score: 840 }, LBE: { correct: 32, score: 860 }, PM: { correct: 21, score: 820 }}
+            ],
+            userData: JSON.parse(localStorage.getItem('userData')) || {
+                name: 'Alex Putra',
+                email: 'alex.putra@email.com',
+                streak: 15,
+                theme: localStorage.getItem('theme') || 'light',
+                notifications: true,
+                avatar: 'https://placehold.co/80x80/3b82f6/ffffff?text=AP',
+                goal: '90%',
+                university: 'Universitas Indonesia'
+            },
+            newActivity: JSON.parse(localStorage.getItem('newActivity')) || {
+                title: '',
+                description: '',
+                time: '',
+                date: new Date().toISOString().split('T')[0],
+                category: 'belajar',
+                repeat: 'sekali',
+                priority: 'sedang',
+                duration: 30
+            },
+            newTryout: JSON.parse(localStorage.getItem('newTryout')) || {
+                name: '',
+                date: new Date().toISOString().split('T')[0],
+                PU: { correct: '', score: '' },
+                PPU: { correct: '', score: '' },
+                PBM: { correct: '', score: '' },
+                PK: { correct: '', score: '' },
+                LBI: { correct: '', score: '' },
+                LBE: { correct: '', score: '' },
+                PM: { correct: '', score: '' }
+            },
+            inputMode: 'activity',
+            selectedDate: new Date().toISOString().split('T')[0],
+            showNotifications: false,
+            filterPriority: 'all',
+            filterCategory: 'all',
+            editingActivity: null,
+            analysisSettings: {
+                dataType: 'score',
+                monthFilter: 'all',
+                startMonth: '1',
+                endMonth: '12'
+            },
+            activityToDelete: null,
+            allSchedulesMode: 'scheduled'
+        };
+
+        const maxValues = {
+            PU: { correct: 30, score: 1000 },
+            PPU: { correct: 20, score: 1000 },
+            PBM: { correct: 20, score: 1000 },
+            PK: { correct: 20, score: 1000 },
+            LBI: { correct: 30, score: 1000 },
+            LBE: { correct: 20, score: 1000 },
+            PM: { correct: 20, score: 1000 }
+        };
+
+        // Custom Alert System
+        function showCustomAlert(message, type = 'info') {
+            const container = document.getElementById('custom-alert-container');
+            const alertId = 'alert-' + Date.now();
+            
+            const alertElement = document.createElement('div');
+            alertElement.id = alertId;
+            alertElement.className = `custom-alert ${type}`;
+            
+            let iconSvg = '';
+            switch(type) {
+                case 'success':
+                    iconSvg = '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" class="custom-alert-icon"><use href="#check-icon" /></svg>';
+                    break;
+                case 'warning':
+                    iconSvg = '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" class="custom-alert-icon"><use href="#alert-circle-icon" /></svg>';
+                    break;
+                case 'error':
+                    iconSvg = '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" class="custom-alert-icon"><use href="#x-icon" /></svg>';
+                    break;
+                default:
+                    iconSvg = '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" class="custom-alert-icon"><use href="#help-icon" /></svg>';
+            }
+            
+            alertElement.innerHTML = `
+                ${iconSvg}
+                <span>${message}</span>
+                <button class="custom-alert-close" onclick="closeCustomAlert('${alertId}')">×</button>
+            `;
+            
+            container.appendChild(alertElement);
+            
+            // Show alert with animation
+            setTimeout(() => {
+                alertElement.classList.add('show');
+            }, 10);
+            
+            // Auto close after 5 seconds
+            setTimeout(() => {
+                closeCustomAlert(alertId);
+            }, 5000);
+        }
+        
+        function closeCustomAlert(alertId) {
+            const alertElement = document.getElementById(alertId);
+            if (alertElement) {
+                alertElement.classList.remove('show');
+                setTimeout(() => {
+                    if (alertElement.parentNode) {
+                        alertElement.parentNode.removeChild(alertElement);
+                    }
+                }, 300);
+            }
+        }
+
+        function toggleTheme() {
+            state.userData.theme = state.userData.theme === 'light' ? 'dark' : 'light';
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', state.userData.theme);
+            saveToLocalStorage();
+            updateThemeUI();
+            render();
+        }
+
+        function updateThemeUI() {
+            const themeIcon = document.getElementById('theme-icon');
+            const themeText = document.getElementById('theme-text');
+            
+            if (state.userData.theme === 'light') {
+                themeIcon.setAttribute('href', '#moon-icon');
+                themeText.textContent = 'Mode Gelap';
+            } else {
+                themeIcon.setAttribute('href', '#sun-icon');
+                themeText.textContent = 'Mode Terang';
+            }
+        }
+
+        function toggleNotifications() {
+            state.showNotifications = !state.showNotifications;
+            const panel = document.getElementById('notifications-panel');
+            panel.classList.toggle('hidden');
+            panel.classList.toggle('flex');
+        }
+
+        function toggleSettingsPopup() {
+            const popup = document.getElementById('settings-popup');
+            popup.classList.toggle('hidden');
+            
+            if (!popup.classList.contains('hidden')) {
+                updateMonthDropdowns();
+            }
+        }
+
+        function showDeletePopup(activityId) {
+            state.activityToDelete = activityId;
+            const popup = document.getElementById('delete-popup');
+            popup.classList.remove('hidden');
+        }
+
+        function hideDeletePopup() {
+            state.activityToDelete = null;
+            const popup = document.getElementById('delete-popup');
+            popup.classList.add('hidden');
+        }
+
+        function showResetPopup() {
+            const popup = document.getElementById('reset-popup');
+            popup.classList.remove('hidden');
+        }
+
+        function hideResetPopup() {
+            const popup = document.getElementById('reset-popup');
+            popup.classList.add('hidden');
+        }
+
+        function showEditProfilePopup() {
+            const popup = document.getElementById('edit-profile-popup');
+            popup.classList.remove('hidden');
+            
+            document.getElementById('edit-profile-name').value = state.userData.name;
+            document.getElementById('edit-profile-email').value = state.userData.email;
+            document.getElementById('edit-profile-university').value = state.userData.university || '';
+            document.getElementById('profile-avatar-preview').src = state.userData.avatar;
+        }
+
+        function hideEditProfilePopup() {
+            const popup = document.getElementById('edit-profile-popup');
+            popup.classList.add('hidden');
+        }
+
+        function handleAvatarUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('profile-avatar-preview').src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function saveProfileChanges() {
+            const name = document.getElementById('edit-profile-name').value;
+            const email = document.getElementById('edit-profile-email').value;
+            const university = document.getElementById('edit-profile-university').value;
+            const avatar = document.getElementById('profile-avatar-preview').src;
+
+            state.userData.name = name;
+            state.userData.email = email;
+            state.userData.university = university;
+            state.userData.avatar = avatar;
+
+            saveToLocalStorage();
+            hideEditProfilePopup();
+            showCustomAlert('Profil berhasil diperbarui!', 'success');
+            render();
+        }
+
+        function confirmDelete() {
+            if (state.activityToDelete) {
+                deleteActivity(state.activityToDelete);
+                hideDeletePopup();
+            }
+        }
+
+        function confirmReset() {
+            state.activities = [];
+            state.tryoutResults = [];
+            state.userData = {
+                name: 'Alex Putra',
+                email: 'alex.putra@email.com',
+                streak: 0,
+                theme: state.userData.theme,
+                notifications: true,
+                avatar: 'https://placehold.co/80x80/3b82f6/ffffff?text=AP',
+                goal: '90%',
+                university: ''
+            };
+            
+            saveToLocalStorage();
+            hideResetPopup();
+            showCustomAlert('Semua data telah direset!', 'success');
+            render();
+        }
+
+        function changeDataType(type) {
+            state.analysisSettings.dataType = type;
+            render();
+        }
+
+        function exportToPDF() {
+            showCustomAlert('Fitur ekspor ke PDF akan segera hadir!', 'info');
+        }
+
+        function validateTryoutInput(subject, type, value, element) {
+            const max = maxValues[subject][type];
+            const numValue = parseInt(value) || 0;
+            const errorElement = document.getElementById(`error-${subject}-${type}`);
+            
+            if (numValue > max) {
+                if (errorElement) {
+                    errorElement.textContent = `Nilai maksimal ${max}`;
+                    errorElement.style.display = 'block';
+                }
+                return max.toString();
+            } else if (numValue < 0) {
+                if (errorElement) {
+                    errorElement.textContent = 'Nilai tidak boleh negatif';
+                    errorElement.style.display = 'block';
+                }
+                return '0';
+            } else {
+                if (errorElement) {
+                    errorElement.style.display = 'none';
+                }
+                return value;
+            }
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('activities', JSON.stringify(state.activities));
+            localStorage.setItem('tryoutResults', JSON.stringify(state.tryoutResults));
+            localStorage.setItem('userData', JSON.stringify(state.userData));
+            localStorage.setItem('newActivity', JSON.stringify(state.newActivity));
+            localStorage.setItem('newTryout', JSON.stringify(state.newTryout));
+        }
+
+        function addActivity() {
+            if (state.newActivity.title && state.newActivity.time) {
+                const activity = {
+                    id: Date.now(),
+                    ...state.newActivity,
+                    completed: false
+                };
+                state.activities.push(activity);
+                state.newActivity = { 
+                    title: '', 
+                    description: '', 
+                    time: '', 
+                    date: new Date().toISOString().split('T')[0],
+                    category: 'belajar', 
+                    repeat: 'sekali', 
+                    priority: 'sedang', 
+                    duration: 30 
+                };
+                saveToLocalStorage();
+                showCustomAlert('Kegiatan berhasil ditambahkan!', 'success');
+                render();
+            } else {
+                showCustomAlert('Judul dan waktu kegiatan harus diisi!', 'warning');
+            }
+        }
+
+        function updateActivity() {
+            if (state.editingActivity) {
+                state.activities = state.activities.map(activity => 
+                    activity.id === state.editingActivity.id ? state.editingActivity : activity
+                );
+                state.editingActivity = null;
+                saveToLocalStorage();
+                showCustomAlert('Kegiatan berhasil diperbarui!', 'success');
+                render();
+            }
+        }
+
+        function deleteActivity(id) {
+            state.activities = state.activities.filter(activity => activity.id !== id);
+            saveToLocalStorage();
+            showCustomAlert('Kegiatan berhasil dihapus!', 'success');
+            render();
+        }
+
+        function addTryoutResult() {
+            if (state.newTryout.name && state.newTryout.date) {
+                const result = {
+                    id: Date.now(),
+                    ...state.newTryout,
+                    PU: { 
+                        correct: parseInt(state.newTryout.PU.correct) || 0, 
+                        score: parseInt(state.newTryout.PU.score) || 0 
+                    },
+                    PPU: { 
+                        correct: parseInt(state.newTryout.PPU.correct) || 0, 
+                        score: parseInt(state.newTryout.PPU.score) || 0 
+                    },
+                    PBM: { 
+                        correct: parseInt(state.newTryout.PBM.correct) || 0, 
+                        score: parseInt(state.newTryout.PBM.score) || 0 
+                    },
+                    PK: { 
+                        correct: parseInt(state.newTryout.PK.correct) || 0, 
+                        score: parseInt(state.newTryout.PK.score) || 0 
+                    },
+                    LBI: { 
+                        correct: parseInt(state.newTryout.LBI.correct) || 0, 
+                        score: parseInt(state.newTryout.LBI.score) || 0 
+                    },
+                    LBE: { 
+                        correct: parseInt(state.newTryout.LBE.correct) || 0, 
+                        score: parseInt(state.newTryout.LBE.score) || 0 
+                    },
+                    PM: { 
+                        correct: parseInt(state.newTryout.PM.correct) || 0, 
+                        score: parseInt(state.newTryout.PM.score) || 0 
+                    }
+                };
+                state.tryoutResults.push(result);
+                state.newTryout = { 
+                    name: '', 
+                    date: new Date().toISOString().split('T')[0],
+                    PU: { correct: '', score: '' },
+                    PPU: { correct: '', score: '' },
+                    PBM: { correct: '', score: '' },
+                    PK: { correct: '', score: '' },
+                    LBI: { correct: '', score: '' },
+                    LBE: { correct: '', score: '' },
+                    PM: { correct: '', score: '' }
+                };
+                saveToLocalStorage();
+                showCustomAlert('Hasil tryout berhasil disimpan!', 'success');
+                render();
+            } else {
+                showCustomAlert('Nama tryout dan tanggal harus diisi!', 'warning');
+            }
+        }
+
+        function toggleActivity(id) {
+            state.activities = state.activities.map(activity => 
+                activity.id === id ? { ...activity, completed: !activity.completed } : activity
+            );
+            saveToLocalStorage();
+            render();
+        }
+
+        function getTodayStats() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayActivities = state.activities.filter(a => a.date === today);
+            const completed = todayActivities.filter(a => a.completed).length;
+            const pending = todayActivities.filter(a => !a.completed).length;
+            const totalDuration = todayActivities.reduce((sum, a) => sum + a.duration, 0);
+            
+            return {
+                total: todayActivities.length,
+                completed,
+                pending,
+                missed: 0,
+                totalDuration
+            };
+        }
+
+        function getPriorityColor(priority) {
+            switch (priority) {
+                case 'tinggi': return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400';
+                case 'sedang': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400';
+                case 'rendah': return 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400';
+                default: return 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300';
+            }
+        }
+
+        function getCategoryIcon(category) {
+            switch (category) {
+                case 'belajar': return 'book';
+                case 'olahraga': return 'dumbbell';
+                case 'kesehatan': return 'heart';
+                default: return 'activity';
+            }
+        }
+
+        function exportData() {
+            const data = {
+                activities: state.activities,
+                tryoutResults: state.tryoutResults,
+                userData: state.userData,
+                exportDate: new Date().toISOString()
+            };
+            
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(dataBlob);
+            link.download = `aplikasi-pengingat-backup-${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            
+            showCustomAlert('Data berhasil diekspor!', 'success');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    // Show custom confirmation dialog
+                    showImportConfirmation(data);
+                } catch (error) {
+                    showCustomAlert('Error: File tidak valid', 'error');
+                }
+            };
+            reader.readAsText(file);
+            
+            event.target.value = '';
+        }
+
+        function showImportConfirmation(data) {
+            // Create custom confirmation dialog
+            const confirmationDialog = document.createElement('div');
+            confirmationDialog.className = 'settings-popup';
+            confirmationDialog.innerHTML = `
+                <div class="settings-content">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-semibold text-gray-800 dark:text-white">Konfirmasi Import Data</h3>
+                        <button onclick="closeImportConfirmation()" class="text-gray-500 dark:text-gray-400">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
+                    </div>
+                    <p class="text-gray-600 dark:text-gray-300 mb-6">Apakah Anda yakin ingin mengimpor data? Data saat ini akan digantikan.</p>
+                    <div class="flex gap-3">
+                        <button id="confirm-import" class="flex-1 bg-blue-500 text-white py-2 px-4 rounded-lg hover:bg-blue-600 transition-colors">Ya, Import</button>
+                        <button onclick="closeImportConfirmation()" class="flex-1 bg-gray-500 text-white py-2 px-4 rounded-lg hover:bg-gray-600 transition-colors">Batal</button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(confirmationDialog);
+            
+            // Add event listener for confirmation
+            document.getElementById('confirm-import').addEventListener('click', function() {
+                performImport(data);
+                closeImportConfirmation();
+            });
+        }
+
+        function closeImportConfirmation() {
+            const confirmationDialog = document.querySelector('.settings-popup');
+            if (confirmationDialog) {
+                confirmationDialog.remove();
+            }
+        }
+
+        function performImport(data) {
+            if (data.activities) state.activities = data.activities;
+            if (data.tryoutResults) state.tryoutResults = data.tryoutResults;
+            if (data.userData) state.userData = { ...state.userData, ...data.userData };
+            
+            saveToLocalStorage();
+            render();
+            showCustomAlert('Data berhasil diimpor!', 'success');
+        }
+
+        function updateMonthDropdowns() {
+            const monthNames = [
+                'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+            ];
+            
+            const uniqueMonths = [...new Set(state.tryoutResults.map(result => {
+                const date = new Date(result.date);
+                return date.getMonth() + 1;
+            }))].sort((a, b) => a - b);
+            
+            const monthFilter = document.getElementById('month-filter');
+            const startMonth = document.getElementById('start-month');
+            const endMonth = document.getElementById('end-month');
+            
+            monthFilter.innerHTML = '<option value="all">Semua Bulan</option>';
+            startMonth.innerHTML = '';
+            endMonth.innerHTML = '';
+            
+            uniqueMonths.forEach(month => {
+                const monthName = monthNames[month - 1];
+                const option1 = new Option(monthName, month);
+                const option2 = new Option(monthName, month);
+                const option3 = new Option(monthName, month);
+                
+                monthFilter.add(option1);
+                startMonth.add(option2);
+                endMonth.add(option3);
+            });
+            
+            if (uniqueMonths.length > 0) {
+                startMonth.value = uniqueMonths[0];
+                endMonth.value = uniqueMonths[uniqueMonths.length - 1];
+            }
+        }
+
+        function renderChart() {
+            if (state.tryoutResults.length === 0) return '';
+            
+            const chartData = state.tryoutResults.map(result => {
+                if (state.analysisSettings.dataType === 'score') {
+                    const average = Math.round((result.PU.score + result.PPU.score + result.PBM.score + result.PK.score + result.LBI.score + result.LBE.score + result.PM.score) / 7);
+                    return {
+                        name: result.name,
+                        date: result.date,
+                        value: average
+                    };
+                } else {
+                    const totalCorrect = result.PU.correct + result.PPU.correct + result.PBM.correct + result.PK.correct + result.LBI.correct + result.LBE.correct + result.PM.correct;
+                    return {
+                        name: result.name,
+                        date: result.date,
+                        value: totalCorrect
+                    };
+                }
+            });
+            
+            const width = 300;
+            const height = 200;
+            const padding = { top: 20, right: 20, bottom: 40, left: 40 };
+            
+            const values = chartData.map(d => d.value);
+            let minY = Math.min(...values);
+            let maxY = Math.max(...values);
+            
+            if (state.analysisSettings.dataType === 'correct') {
+                minY = Math.max(0, minY - 5);
+                maxY = maxY + 5;
+            } else {
+                minY = minY - 50;
+                maxY = maxY + 50;
+            }
+            
+            const xScale = (index) => padding.left + (index * (width - padding.left - padding.right) / (chartData.length - 1));
+            const yScale = (value) => height - padding.bottom - ((value - minY) * (height - padding.top - padding.bottom) / (maxY - minY));
+            
+            let linePath = '';
+            let areaPath = '';
+            
+            if (chartData.length > 0) {
+                linePath = `M ${xScale(0)} ${yScale(chartData[0].value)}`;
+                areaPath = `M ${xScale(0)} ${yScale(chartData[0].value)}`;
+                
+                for (let i = 1; i < chartData.length; i++) {
+                    linePath += ` L ${xScale(i)} ${yScale(chartData[i].value)}`;
+                    areaPath += ` L ${xScale(i)} ${yScale(chartData[i].value)}`;
+                }
+                
+                areaPath += ` L ${xScale(chartData.length - 1)} ${height - padding.bottom} L ${xScale(0)} ${height - padding.bottom} Z`;
+            }
+            
+            const points = chartData.map((data, i) => `
+                <circle class="chart-point" 
+                    cx="${xScale(i)}" 
+                    cy="${yScale(data.value)}" 
+                    r="4" 
+                    data-name="${data.name}" 
+                    data-value="${data.value}"
+                    onmouseover="showTooltip(event, '${data.name}', ${data.value})"
+                    onmouseout="hideTooltip()" />
+            `).join('');
+            
+            const yLabels = [];
+            const yStep = Math.ceil((maxY - minY) / 4);
+            for (let i = minY; i <= maxY; i += yStep) {
+                yLabels.push(`
+                    <text x="${padding.left - 10}" y="${yScale(i)}" text-anchor="end" dominant-baseline="middle" class="chart-axis-text text-xs">${i}</text>
+                    <line x1="${padding.left}" y1="${yScale(i)}" x2="${width - padding.right}" y2="${yScale(i)}" class="chart-grid-line" />
+                `);
+            }
+            
+            const xLabels = chartData.map((data, i) => {
+                const x = xScale(i);
+                const displayName = data.name.length > 12 ? data.name.substring(0, 12) + '...' : data.name;
+                return `
+                    <text x="${x}" y="${height - 15}" text-anchor="middle" class="chart-axis-text text-xs">${displayName}</text>
+                `;
+            }).join('');
+            
+            return `
+                <div class="chart-container">
+                    <svg width="100%" height="100%" viewBox="0 0 ${width} ${height}">
+                        <defs>
+                            <linearGradient id="line-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#3b82f6" />
+                                <stop offset="100%" stop-color="#8b5cf6" />
+                            </linearGradient>
+                            <linearGradient id="area-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.5" />
+                                <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.1" />
+                            </linearGradient>
+                        </defs>
+                        
+                        ${yLabels.join('')}
+                        
+                        <path class="chart-area" d="${areaPath}" />
+                        
+                        <path class="chart-line" d="${linePath}" />
+                        
+                        ${points}
+                        
+                        ${xLabels}
+                    </svg>
+                    
+                    <div id="chart-tooltip" class="chart-tooltip"></div>
+                </div>
+            `;
+        }
+        
+        function showTooltip(event, name, value) {
+            const tooltip = document.getElementById('chart-tooltip');
+            if (tooltip) {
+                const dataType = state.analysisSettings.dataType === 'score' ? 'Score' : 'Jumlah Benar';
+                tooltip.textContent = `${name} - ${value} ${dataType}`;
+                tooltip.style.left = `${event.pageX + 10}px`;
+                tooltip.style.top = `${event.pageY - 30}px`;
+                tooltip.style.opacity = '1';
+            }
+        }
+        
+        function hideTooltip() {
+            const tooltip = document.getElementById('chart-tooltip');
+            if (tooltip) {
+                tooltip.style.opacity = '0';
+            }
+        }
+
+        function HomeView() {
+            const stats = getTodayStats();
+            const today = new Date().toISOString().split('T')[0];
+            
+            const todayActivities = state.activities
+                .filter(a => a.date === today)
+                .sort((a, b) => {
+                    if (a.completed && !b.completed) return 1;
+                    if (!a.completed && b.completed) return -1;
+                    return a.time.localeCompare(b.time);
+                });
+
+            return `
+                <div class="flex flex-col h-full">
+                    <div class="p-4 pb-2 lg:p-6 lg:pb-4">
+                        <div class="flex items-center justify-between mb-4">
+                            <h1 class="text-2xl lg:text-3xl font-bold text-gray-800 dark:text-white">Selamat Datang</h1>
+                            <div class="flex items-center gap-3">
+                                <div class="relative md:hidden">
+                                    <button onclick="toggleNotifications()" class="text-gray-600 dark:text-gray-300">
+                                        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <use href="#bell-icon" />
+                                        </svg>
+                                    </button>
+                                    <span class="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full"></span>
+                                </div>
+                                <img src="${state.userData.avatar}" alt="Profile" class="w-8 h-8 lg:w-10 lg:h-10 rounded-full border-2 border-blue-500 object-cover md:hidden"/>
+                            </div>
+                        </div>
+                        <p class="text-gray-600 dark:text-gray-300">Kegiatan hari ini</p>
+                    </div>
+
+                    <div class="px-4 pb-4 lg:px-6 lg:pb-6">
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 stats-grid">
+                            <div class="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-4 lg:p-6 rounded-xl shadow-lg">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-blue-100 text-sm">Total</p>
+                                        <p class="text-2xl lg:text-3xl font-bold">${stats.total}</p>
+                                    </div>
+                                    <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" class="text-blue-200">
+                                        <use href="#activity-icon" />
+                                    </svg>
+                                </div>
+                            </div>
+                            <div class="bg-gradient-to-r from-green-500 to-green-600 text-white p-4 lg:p-6 rounded-xl shadow-lg">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-green-100 text-sm">Selesai</p>
+                                        <p class="text-2xl lg:text-3xl font-bold">${stats.completed}</p>
+                                    </div>
+                                    <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" class="text-green-200">
+                                        <use href="#check-icon" />
+                                    </svg>
+                                </div>
+                            </div>
+                            <div class="bg-gradient-to-r from-yellow-500 to-yellow-600 text-white p-4 lg:p-6 rounded-xl shadow-lg">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-yellow-100 text-sm">Pending</p>
+                                        <p class="text-2xl lg:text-3xl font-bold">${stats.pending}</p>
+                                    </div>
+                                    <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" class="text-yellow-200">
+                                        <use href="#clock-icon" />
+                                    </svg>
+                                </div>
+                            </div>
+                            <div class="bg-gradient-to-r from-purple-500 to-purple-600 text-white p-4 lg:p-6 rounded-xl shadow-lg">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-purple-100 text-sm">Streak</p>
+                                        <p class="text-2xl lg:text-3xl font-bold">${state.userData.streak}</p>
+                                    </div>
+                                    <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" class="text-purple-200">
+                                        <use href="#target-icon" />
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="px-4 pb-4 lg:px-6 lg:pb-6">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 class="text-lg lg:text-xl font-semibold text-gray-800 dark:text-white">Kegiatan Hari Ini</h2>
+                            <button onclick="changeView('all-schedules')" class="text-blue-500 hover:text-blue-600 dark:text-blue-400 dark:hover:text-blue-300 text-sm font-medium">
+                                See All
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto px-4 pb-24 lg:px-6 lg:pb-6 custom-scrollbar">
+                        <div class="space-y-3 lg:space-y-4 activities-grid">
+                            ${todayActivities.length > 0 ? todayActivities.map(activity => `
+                                <div class="p-4 lg:p-5 rounded-xl border transition-all duration-200 hover:shadow-md ${
+                                    activity.completed 
+                                        ? 'bg-green-50 border-green-200 dark:bg-green-900/20 dark:border-green-700' 
+                                        : 'bg-white border-gray-200 dark:bg-gray-800 dark:border-gray-700'
+                                }">
+                                    <div class="flex items-start justify-between">
+                                        <div class="flex-1">
+                                            <div class="flex items-center gap-2 mb-2 flex-wrap">
+                                                <div class="p-1 rounded ${activity.category === 'belajar' ? 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400' : activity.category === 'olahraga' ? 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400' : 'bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400'}">
+                                                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                                        <use href="#${getCategoryIcon(activity.category)}-icon" />
+                                                    </svg>
+                                                </div>
+                                                <span class="font-medium text-gray-800 dark:text-white">${activity.time}</span>
+                                                <span class="px-2 py-1 text-xs rounded-full ${getPriorityColor(activity.priority)}">${activity.priority}</span>
+                                                <span class="text-xs text-gray-500 dark:text-gray-400">${activity.duration}m</span>
+                                            </div>
+                                            <h3 class="font-semibold text-gray-800 dark:text-white mb-1">${activity.title}</h3>
+                                            <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">${activity.description}</p>
+                                            <div class="flex items-center justify-between flex-wrap gap-2">
+                                                <span class="inline-block px-2 py-1 text-xs rounded-full ${
+                                                    activity.category === 'belajar' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' :
+                                                    activity.category === 'olahraga' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' :
+                                                    'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400'
+                                                }">${activity.category}</span>
+                                                
+                                                <button onclick="toggleActivity(${activity.id})" class="px-3 py-1 text-xs rounded-full transition-colors ${
+                                                    activity.completed 
+                                                        ? 'bg-green-500 text-white' 
+                                                        : 'bg-yellow-500 text-white hover:bg-yellow-600'
+                                                }">
+                                                    ${activity.completed ? 'Selesai' : 'Pending'}
+                                                </button>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="flex flex-col gap-2 ml-3">
+                                            <button onclick='state.editingActivity = ${JSON.stringify(activity).replace(/'/g, "\\'")}; changeView("input");' class="p-2 rounded-full bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600">
+                                                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <use href="#edit-icon" />
+                                                </svg>
+                                            </button>
+                                            <button onclick="showDeletePopup(${activity.id})" class="p-2 rounded-full bg-gray-100 text-red-600 dark:bg-gray-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30">
+                                                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <use href="#trash-icon" />
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('') : `
+                                <div class="text-center py-8 lg:col-span-2">
+                                    <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="2" class="text-gray-400 mx-auto mb-3">
+                                        <use href="#calendar-icon" />
+                                    </svg>
+                                    <p class="text-gray-500 dark:text-gray-400">Tidak ada kegiatan untuk hari ini</p>
+                                    <button onclick="changeView('input')" class="mt-4 bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">
+                                        Tambah Kegiatan
+                                    </button>
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function AllSchedulesView() {
+            const today = new Date().toISOString().split('T')[0];
+            
+            let filteredActivities = [];
+            if (state.allSchedulesMode === 'scheduled') {
+                filteredActivities = state.activities
+                    .filter(a => a.date >= today)
+                    .sort((a, b) => new Date(a.date) - new Date(b.date))
+                    .sort((a, b) => {
+                        if (a.completed && !b.completed) return 1;
+                        if (!a.completed && b.completed) return -1;
+                        return 0;
+                    });
+            } else {
+                filteredActivities = state.activities
+                    .filter(a => a.date < today)
+                    .sort((a, b) => new Date(b.date) - new Date(a.date))
+                    .sort((a, b) => {
+                        if (a.completed && !b.completed) return 1;
+                        if (!a.completed && b.completed) return -1;
+                        return 0;
+                    });
+            }
+
+            return `
+                <div class="flex flex-col h-full">
+                    <div class="p-4 pb-2 lg:p-6 lg:pb-4">
+                        <div class="flex items-center justify-between mb-6">
+                            <div>
+                                <h1 class="text-2xl lg:text-3xl font-bold text-gray-800 dark:text-white">Semua Jadwal</h1>
+                                <p class="text-gray-600 dark:text-gray-300">Semua kegiatan yang telah dijadwalkan</p>
+                            </div>
+                            <button onclick="changeView('home')" class="text-gray-500 dark:text-gray-400 lg:hidden">
+                                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <use href="#x-icon" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-1 mb-4">
+                            <button onclick="state.allSchedulesMode = 'scheduled'; render();" class="flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${
+                                state.allSchedulesMode === 'scheduled'
+                                    ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-600 dark:text-white'
+                                    : 'text-gray-600 dark:text-gray-300'
+                            }">Scheduled</button>
+                            <button onclick="state.allSchedulesMode = 'ended'; render();" class="flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${
+                                state.allSchedulesMode === 'ended'
+                                    ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-600 dark:text-white'
+                                    : 'text-gray-600 dark:text-gray-300'
+                            }">End</button>
+                        </div>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto px-4 pb-24 lg:px-6 lg:pb-6 custom-scrollbar">
+                        <div class="space-y-3 lg:space-y-4 activities-grid">
+                            ${filteredActivities.length > 0 ? filteredActivities.map(activity => `
+                                <div class="p-4 lg:p-5 rounded-xl border transition-all duration-200 hover:shadow-md ${
+                                    activity.completed 
+                                        ? 'bg-green-50 border-green-200 dark:bg-green-900/20 dark:border-green-700' 
+                                        : 'bg-white border-gray-200 dark:bg-gray-800 dark:border-gray-700'
+                                }">
+                                    <div class="flex items-start justify-between">
+                                        <div class="flex-1">
+                                            <div class="flex items-center gap-2 mb-2 flex-wrap">
+                                                <div class="p-1 rounded ${activity.category === 'belajar' ? 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400' : activity.category === 'olahraga' ? 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400' : 'bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400'}">
+                                                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                                        <use href="#${getCategoryIcon(activity.category)}-icon" />
+                                                    </svg>
+                                                </div>
+                                                <span class="font-medium text-gray-800 dark:text-white">${activity.time}</span>
+                                                <span class="px-2 py-1 text-xs rounded-full ${getPriorityColor(activity.priority)}">${activity.priority}</span>
+                                                <span class="text-xs text-gray-500 dark:text-gray-400">${activity.duration}m</span>
+                                            </div>
+                                            <h3 class="font-semibold text-gray-800 dark:text-white mb-1">${activity.title}</h3>
+                                            <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">${activity.description}</p>
+                                            <div class="flex items-center justify-between flex-wrap gap-2">
+                                                <div class="flex items-center gap-2">
+                                                    <span class="inline-block px-2 py-1 text-xs rounded-full ${
+                                                        activity.category === 'belajar' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' :
+                                                        activity.category === 'olahraga' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' :
+                                                        'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400'
+                                                    }">${activity.category}</span>
+                                                    <span class="text-xs text-gray-500 dark:text-gray-400">${activity.date}</span>
+                                                </div>
+                                                
+                                                <button onclick="toggleActivity(${activity.id})" class="px-3 py-1 text-xs rounded-full transition-colors ${
+                                                    activity.completed 
+                                                        ? 'bg-green-500 text-white' 
+                                                        : 'bg-yellow-500 text-white hover:bg-yellow-600'
+                                                }">
+                                                    ${activity.completed ? 'Selesai' : 'Pending'}
+                                                </button>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="flex flex-col gap-2 ml-3">
+                                            <button onclick='state.editingActivity = ${JSON.stringify(activity).replace(/'/g, "\\'")}; changeView("input");' class="p-2 rounded-full bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600">
+                                                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <use href="#edit-icon" />
+                                                </svg>
+                                            </button>
+                                            <button onclick="showDeletePopup(${activity.id})" class="p-2 rounded-full bg-gray-100 text-red-600 dark:bg-gray-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30">
+                                                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <use href="#trash-icon" />
+                                                </svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('') : `
+                                <div class="text-center py-8 lg:col-span-2">
+                                    <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="2" class="text-gray-400 mx-auto mb-3">
+                                        <use href="#calendar-icon" />
+                                    </svg>
+                                    <p class="text-gray-500 dark:text-gray-400">${state.allSchedulesMode === 'scheduled' ? 'Belum ada jadwal mendatang' : 'Belum ada jadwal yang sudah lewat'}</p>
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function InputView() {
+            return `
+                <div class="flex flex-col h-full">
+                    <div class="p-4 pb-2 lg:p-6 lg:pb-4">
+                        <div class="mb-6">
+                            <h1 class="text-2xl lg:text-3xl font-bold text-gray-800 dark:text-white">Input Data</h1>
+                            <p class="text-gray-600 dark:text-gray-300">Tambahkan kegiatan atau hasil tryout</p>
+                        </div>
+
+                        <div class="flex bg-gray-100 dark:bg-gray-700 rounded-lg p-1 mb-6">
+                            <button onclick="state.inputMode = 'activity'; render();" class="flex-1 py-3 px-4 rounded-lg text-sm font-medium transition-colors ${
+                                state.inputMode === 'activity'
+                                    ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-600 dark:text-white'
+                                    : 'text-gray-600 dark:text-gray-300'
+                            }">Input Kegiatan</button>
+                            <button onclick="state.inputMode = 'tryout'; render();" class="flex-1 py-3 px-4 rounded-lg text-sm font-medium transition-colors ${
+                                state.inputMode === 'tryout'
+                                    ? 'bg-white text-gray-900 shadow-sm dark:bg-gray-600 dark:text-white'
+                                    : 'text-gray-600 dark:text-gray-300'
+                            }">Input Hasil Tryout</button>
+                        </div>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto px-4 pb-24 lg:px-6 lg:pb-6 custom-scrollbar">
+                        <div class="max-w-2xl mx-auto">
+                            ${state.inputMode === 'activity' ? renderActivityForm() : renderTryoutForm()}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderActivityForm() {
+            const editing = state.editingActivity;
+            const data = editing || state.newActivity;
+            
+            return `
+                <div class="space-y-4">
+                    ${editing ? `
+                        <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg p-4 mb-4">
+                            <p class="text-yellow-800 dark:text-yellow-200 text-sm">Mengedit kegiatan: ${editing.title}</p>
+                        </div>
+                    ` : ''}
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nama Kegiatan</label>
+                        <input type="text" value="${data.title}" oninput="${editing ? 'state.editingActivity.title' : 'state.newActivity.title'} = this.value; saveToLocalStorage();" class="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Masukkan nama kegiatan"/>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Deskripsi (opsional)</label>
+                        <textarea oninput="${editing ? 'state.editingActivity.description' : 'state.newActivity.description'} = this.value; saveToLocalStorage();" class="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Deskripsi kegiatan" rows="2">${data.description}</textarea>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tanggal</label>
+                            <input type="date" value="${data.date}" onchange="${editing ? 'state.editingActivity.date' : 'state.newActivity.date'} = this.value; saveToLocalStorage();" class="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"/>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Jam</label>
+                            <input type="time" value="${data.time}" onchange="${editing ? 'state.editingActivity.time' : 'state.newActivity.time'} = this.value; saveToLocalStorage();" class="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"/>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Durasi (menit)</label>
+                            <input type="number" value="${data.duration}" oninput="${editing ? 'state.editingActivity.duration' : 'state.newActivity.duration'} = parseInt(this.value) || 0; saveToLocalStorage();" class="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"/>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Prioritas</label>
+                            <select value="${data.priority}" onchange="${editing ? 'state.editingActivity.priority' : 'state.newActivity.priority'} = this.value; saveToLocalStorage();" class="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="rendah">Rendah</option>
+                                <option value="sedang">Sedang</option>
+                                <option value="tinggi">Tinggi</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Kategori</label>
+                            <select value="${data.category}" onchange="${editing ? 'state.editingActivity.category' : 'state.newActivity.category'} = this.value; saveToLocalStorage();" class="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="belajar">Belajar</option>
+                                <option value="olahraga">Olahraga</option>
+                                <option value="kesehatan">Kesehatan</option>
+                                <option value="lainnya">Lainnya</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Pengulangan</label>
+                            <select value="${data.repeat}" onchange="${editing ? 'state.editingActivity.repeat' : 'state.newActivity.repeat'} = this.value; saveToLocalStorage();" class="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="sekali">Sekali</option>
+                                <option value="harian">Harian</option>
+                                <option value="mingguan">Mingguan</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    ${editing ? `
+                        <div class="flex gap-3">
+                            <button onclick="updateActivity()" class="flex-1 bg-gradient-to-r from-blue-500 to-blue-600 text-white py-3 rounded-lg font-medium hover:from-blue-600 hover:to-blue-700 transition-all duration-200 shadow-lg">Update Kegiatan</button>
+                            <button onclick="state.editingActivity = null; changeView('home');" class="flex-1 bg-gray-500 text-white py-3 rounded-lg font-medium hover:bg-gray-600 transition-colors">Batal</button>
+                        </div>
+                    ` : `
+                        <button onclick="addActivity()" class="w-full bg-gradient-to-r from-blue-500 to-blue-600 text-white py-3 rounded-lg font-medium hover:from-blue-600 hover:to-blue-700 transition-all duration-200 shadow-lg">Tambah Kegiatan</button>
+                    `}
+                </div>
+            `;
+        }
+
+        function renderTryoutForm() {
+            return `
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Nama Tryout</label>
+                        <input type="text" value="${state.newTryout.name}" oninput="state.newTryout.name = this.value; saveToLocalStorage();" class="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Nama Tryout UTBK"/>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Tanggal</label>
+                        <input type="date" value="${state.newTryout.date}" onchange="state.newTryout.date = this.value; saveToLocalStorage();" class="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"/>
+                    </div>
+                    
+                    <div class="bg-white dark:bg-gray-800 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
+                        <h3 class="font-semibold text-gray-800 dark:text-white mb-4 text-center">Input Skor Tryout</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            ${['PU', 'PPU', 'PBM', 'PK', 'LBI', 'LBE', 'PM'].map(subject => `
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Jumlah Benar ${subject} (max: ${maxValues[subject].correct})</label>
+                                    <input type="number" min="0" max="${maxValues[subject].correct}" value="${state.newTryout[subject].correct}" 
+                                           oninput="this.value = validateTryoutInput('${subject}', 'correct', this.value, this); state.newTryout.${subject}.correct = this.value; saveToLocalStorage();" 
+                                           class="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm" 
+                                           placeholder="0-${maxValues[subject].correct}"/>
+                                    <div id="error-${subject}-correct" class="error-message"></div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Score ${subject} (max: ${maxValues[subject].score})</label>
+                                    <input type="number" min="0" max="${maxValues[subject].score}" value="${state.newTryout[subject].score}" 
+                                           oninput="this.value = validateTryoutInput('${subject}', 'score', this.value, this); state.newTryout.${subject}.score = this.value; saveToLocalStorage();" 
+                                           class="w-full p-2 border border-gray-300 rounded-lg dark:bg-gray-800 dark:border-gray-600 dark:text-white text-sm" 
+                                           placeholder="0-${maxValues[subject].score}"/>
+                                    <div id="error-${subject}-score" class="error-message"></div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <button onclick="addTryoutResult()" class="w-full bg-gradient-to-r from-green-500 to-green-600 text-white py-3 rounded-lg font-medium hover:from-green-600 hover:to-green-700 transition-all duration-200 shadow-lg">Simpan Hasil Tryout</button>
+                </div>
+            `;
+        }
+
+        function AnalysisView() {
+            const latest = state.tryoutResults[state.tryoutResults.length - 1];
+            let latestValue = 0;
+            
+            if (latest) {
+                if (state.analysisSettings.dataType === 'score') {
+                    latestValue = Math.round((latest.PU.score + latest.PPU.score + latest.PBM.score + latest.PK.score + latest.LBI.score + latest.LBE.score + latest.PM.score) / 7);
+                } else {
+                    latestValue = latest.PU.correct + latest.PPU.correct + latest.PBM.correct + latest.PK.correct + latest.LBI.correct + latest.LBE.correct + latest.PM.correct;
+                }
+            }
+
+            return `
+                <div class="flex flex-col h-full">
+                    <div class="p-4 pb-2 lg:p-6 lg:pb-4">
+                        <div class="flex items-center justify-between mb-6">
+                            <div>
+                                <h1 class="text-2xl lg:text-3xl font-bold text-gray-800 dark:text-white">Analisis Tryout</h1>
+                                <p class="text-gray-600 dark:text-gray-300">Perkembangan skor dan performa Anda</p>
+                            </div>
+                            <button onclick="toggleSettingsPopup()" class="p-2 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600">
+                                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                                    <use href="#settings-icon" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto px-4 pb-24 lg:px-6 lg:pb-6 space-y-6 custom-scrollbar">
+                        <div class="max-w-4xl mx-auto space-y-6">
+                            ${state.tryoutResults.length > 0 ? `
+                                <div class="bg-gradient-to-r from-blue-500 to-purple-600 text-white p-6 lg:p-8 rounded-xl shadow-lg">
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <p class="text-blue-100">Tryout Terbaru</p>
+                                            <p class="text-xl lg:text-2xl font-bold">${latest.name}</p>
+                                            <p class="text-sm mt-1 text-blue-100">${latest.date}</p>
+                                        </div>
+                                        <div class="text-right">
+                                            <p class="text-blue-100">${state.analysisSettings.dataType === 'score' ? 'Rata-rata' : 'Total Benar'}</p>
+                                            <p class="text-2xl lg:text-3xl font-bold">${latestValue}</p>
+                                            <p class="text-sm mt-1">Total Tryout: ${state.tryoutResults.length}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            ` : ''}
+
+                            <div class="bg-white dark:bg-gray-800 p-6 lg:p-8 rounded-xl border border-gray-200 dark:border-gray-700">
+                                <h3 class="font-semibold text-gray-800 dark:text-white mb-4 flex items-center gap-2">
+                                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                                        <use href="#chart-icon" />
+                                    </svg>
+                                    Chart Tren ${state.analysisSettings.dataType === 'score' ? '(Score)' : '(Jumlah Benar)'}
+                                </h3>
+                                ${state.tryoutResults.length > 0 ? renderChart() : '<p class="text-gray-500 dark:text-gray-400 text-center py-8">Belum ada data tryout untuk ditampilkan</p>'}
+                            </div>
+
+                            <div class="bg-white dark:bg-gray-800 p-6 lg:p-8 rounded-xl border border-gray-200 dark:border-gray-700">
+                                <h3 class="font-semibold text-gray-800 dark:text-white mb-4 flex items-center gap-2">
+                                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                                        <use href="#activity-icon" />
+                                    </svg>
+                                    Riwayat Tryout Terbaru
+                                </h3>
+                                <div class="space-y-4">
+                                    ${state.tryoutResults.length > 0 ? state.tryoutResults.slice().reverse().map(result => {
+                                        let value = 0;
+                                        let valueLabel = '';
+                                        
+                                        if (state.analysisSettings.dataType === 'score') {
+                                            value = Math.round((result.PU.score + result.PPU.score + result.PBM.score + result.PK.score + result.LBI.score + result.LBE.score + result.PM.score) / 7);
+                                            valueLabel = 'Rata-rata';
+                                        } else {
+                                            value = result.PU.correct + result.PPU.correct + result.PBM.correct + result.PK.correct + result.LBI.correct + result.LBE.correct + result.PM.correct;
+                                            valueLabel = 'Total Benar';
+                                        }
+                                        
+                                        return `
+                                            <div class="p-4 lg:p-5 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                                                <div class="flex justify-between items-center mb-3">
+                                                    <div>
+                                                        <span class="font-medium text-gray-800 dark:text-white">${result.name}</span>
+                                                        <p class="text-xs text-gray-500 dark:text-gray-400">${result.date}</p>
+                                                    </div>
+                                                    <div class="text-right">
+                                                        <div class="text-sm font-bold text-blue-600 dark:text-blue-400">${value}</div>
+                                                        <div class="text-xs text-gray-500 dark:text-gray-400">${valueLabel}</div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="grid grid-cols-7 gap-1 text-center">
+                                                    <div class="text-xs">
+                                                        <div class="font-bold text-blue-600 dark:text-blue-400">${state.analysisSettings.dataType === 'score' ? result.PU.score : result.PU.correct}</div>
+                                                        <div class="text-gray-500 dark:text-gray-400">PU</div>
+                                                    </div>
+                                                    <div class="text-xs">
+                                                        <div class="font-bold text-green-600 dark:text-green-400">${state.analysisSettings.dataType === 'score' ? result.PPU.score : result.PPU.correct}</div>
+                                                        <div class="text-gray-500 dark:text-gray-400">PPU</div>
+                                                    </div>
+                                                    <div class="text-xs">
+                                                        <div class="font-bold text-yellow-600 dark:text-yellow-400">${state.analysisSettings.dataType === 'score' ? result.PBM.score : result.PBM.correct}</div>
+                                                        <div class="text-gray-500 dark:text-gray-400">PBM</div>
+                                                    </div>
+                                                    <div class="text-xs">
+                                                        <div class="font-bold text-purple-600 dark:text-purple-400">${state.analysisSettings.dataType === 'score' ? result.PK.score : result.PK.correct}</div>
+                                                        <div class="text-gray-500 dark:text-gray-400">PK</div>
+                                                    </div>
+                                                    <div class="text-xs">
+                                                        <div class="font-bold text-red-600 dark:text-red-400">${state.analysisSettings.dataType === 'score' ? result.LBI.score : result.LBI.correct}</div>
+                                                        <div class="text-gray-500 dark:text-gray-400">LBI</div>
+                                                    </div>
+                                                    <div class="text-xs">
+                                                        <div class="font-bold text-indigo-600 dark:text-indigo-400">${state.analysisSettings.dataType === 'score' ? result.LBE.score : result.LBE.correct}</div>
+                                                        <div class="text-gray-500 dark:text-gray-400">LBE</div>
+                                                    </div>
+                                                    <div class="text-xs">
+                                                        <div class="font-bold text-pink-600 dark:text-pink-400">${state.analysisSettings.dataType === 'score' ? result.PM.score : result.PM.correct}</div>
+                                                        <div class="text-gray-500 dark:text-gray-400">PM</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        `;
+                                    }).join('') : '<p class="text-gray-500 dark:text-gray-400 text-center py-4">Belum ada data tryout</p>'}
+                                </div>
+                            </div>
+
+                            <div class="p-4 lg:p-6 bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20 rounded-xl">
+                                <h3 class="font-semibold text-gray-800 dark:text-white mb-2 flex items-center gap-2">
+                                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                                        <use href="#award-icon" />
+                                    </svg>
+                                    Insight
+                                </h3>
+                                <p class="text-sm text-gray-600 dark:text-gray-300">
+                                    Fokuskan belajar pada bidang yang masih perlu ditingkatkan. Teruskan konsistensi belajarmu dan pantau perkembangan skormu setiap tryout.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function ProfileView() {
+            const completedCount = state.activities.filter(a => a.completed).length;
+            const pendingCount = state.activities.filter(a => !a.completed).length;
+            const totalActivities = state.activities.length;
+            const totalTryouts = state.tryoutResults.length;
+            
+            let avgTryoutScore = 0;
+            if (totalTryouts > 0) {
+                const totalScore = state.tryoutResults.reduce((sum, result) => {
+                    return sum + (result.PU.score + result.PPU.score + result.PBM.score + result.PK.score + result.LBI.score + result.LBE.score + result.PM.score) / 7;
+                }, 0);
+                avgTryoutScore = Math.round(totalScore / totalTryouts);
+            }
+
+            const totalDuration = state.activities.reduce((sum, a) => sum + a.duration, 0);
+            const totalHours = Math.floor(totalDuration / 60);
+            const totalMinutes = totalDuration % 60;
+
+            return `
+                <div class="flex flex-col h-full">
+                    <div class="p-4 pb-2 lg:p-6 lg:pb-4">
+                        <div class="mb-6">
+                            <h1 class="text-2xl lg:text-3xl font-bold text-gray-800 dark:text-white">Profil & Pengaturan</h1>
+                            <p class="text-gray-600 dark:text-gray-300">Kelola akun dan preferensi aplikasi Anda</p>
+                        </div>
+                    </div>
+
+                    <div class="flex-1 overflow-y-auto px-4 pb-24 lg:px-6 lg:pb-6 space-y-6 custom-scrollbar">
+                        <div class="max-w-4xl mx-auto space-y-6">
+                            <div class="bg-gradient-to-r from-blue-500 to-purple-600 text-white p-6 lg:p-8 rounded-xl shadow-lg">
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="flex items-center gap-4">
+                                        <img src="${state.userData.avatar}" alt="Profile" class="w-16 h-16 lg:w-20 lg:h-20 rounded-full border-4 border-white object-cover"/>
+                                        <div>
+                                            <h2 class="text-xl lg:text-2xl font-bold">${state.userData.name}</h2>
+                                            <p class="text-blue-100">${state.userData.email || 'Belum ditambahkan'}</p>
+                                            ${state.userData.university ? `
+                                                <div class="flex items-center gap-1 mt-1">
+                                                    <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                                                        <use href="#university-icon" />
+                                                    </svg>
+                                                    <span class="text-xs text-blue-100">${state.userData.university}</span>
+                                                </div>
+                                            ` : ''}
+                                        </div>
+                                    </div>
+                                    <button onclick="showEditProfilePopup()" class="p-2 rounded-full bg-white/20 hover:bg-white/30 transition-colors">
+                                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                                            <use href="#edit-icon" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="bg-white dark:bg-gray-800 p-6 lg:p-8 rounded-xl border border-gray-200 dark:border-gray-700">
+                                <h3 class="font-semibold text-gray-800 dark:text-white mb-4">Pengaturan</h3>
+                                <div class="space-y-4">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center gap-3">
+                                            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" class="text-blue-500">
+                                                <use href="#university-icon" />
+                                            </svg>
+                                            <div>
+                                                <div class="font-medium text-gray-800 dark:text-white">Target Universitas</div>
+                                                <div class="text-sm text-gray-500 dark:text-gray-400">${state.userData.university || 'Belum diatur'}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center gap-3">
+                                            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" class="text-green-500">
+                                                <use href="#bell-icon" />
+                                            </svg>
+                                            <div>
+                                                <div class="font-medium text-gray-800 dark:text-white">Notifikasi Pengingat</div>
+                                                <div class="text-sm text-gray-500 dark:text-gray-400">Pengingat kegiatan harian</div>
+                                            </div>
+                                        </div>
+                                        <button onclick="state.userData.notifications = !state.userData.notifications; saveToLocalStorage(); render();" class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${state.userData.notifications ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'}">
+                                            <span class="inline-block h-4 w-4 transform rounded-full bg-white transition ${state.userData.notifications ? 'translate-x-6' : 'translate-x-1'}"></span>
+                                        </button>
+                                    </div>
+
+                                    <div class="flex items-center justify-between lg:hidden">
+                                        <div class="flex items-center gap-3">
+                                            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" class="text-purple-500">
+                                                <use href="#${state.userData.theme === 'light' ? 'moon' : 'sun'}-icon" />
+                                            </svg>
+                                            <div>
+                                                <div class="font-medium text-gray-800 dark:text-white">Mode Gelap</div>
+                                                <div class="text-sm text-gray-500 dark:text-gray-400">${state.userData.theme === 'light' ? 'Tema terang' : 'Tema gelap'}</div>
+                                            </div>
+                                        </div>
+                                        <button onclick="toggleTheme()" class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${state.userData.theme === 'dark' ? 'bg-purple-500' : 'bg-gray-300 dark:bg-gray-600'}">
+                                            <span class="inline-block h-4 w-4 transform rounded-full bg-white transition ${state.userData.theme === 'dark' ? 'translate-x-6' : 'translate-x-1'}"></span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-white dark:bg-gray-800 p-6 lg:p-8 rounded-xl border border-gray-200 dark:border-gray-700">
+                                <h3 class="font-semibold text-gray-800 dark:text-white mb-4">Data & Dukungan</h3>
+                                <div class="space-y-3">
+                                    <button onclick="exportData()" class="w-full text-left p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-gray-700 dark:text-gray-300 flex items-center gap-3">
+                                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" class="text-blue-500">
+                                            <use href="#download-icon" />
+                                        </svg>
+                                        <div>
+                                            <div class="font-medium">Export Data</div>
+                                            <div class="text-xs text-gray-500 dark:text-gray-400">Unduh data kegiatan & tryout</div>
+                                        </div>
+                                    </button>
+                                    
+                                    <label class="w-full text-left p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-gray-700 dark:text-gray-300 flex items-center gap-3 cursor-pointer">
+                                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" class="text-green-500">
+                                            <use href="#upload-icon" />
+                                        </svg>
+                                        <div>
+                                            <div class="font-medium">Import Data</div>
+                                            <div class="text-xs text-gray-500 dark:text-gray-400">Pulihkan data dari file</div>
+                                        </div>
+                                        <input type="file" accept=".json" onchange="importData(event)" class="hidden"/>
+                                    </label>
+                                    
+                                    <button onclick="showResetPopup()" class="w-full text-left p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-red-600 dark:text-red-400 flex items-center gap-3">
+                                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                                            <use href="#alert-circle-icon" />
+                                        </svg>
+                                        <div>
+                                            <div class="font-medium">Reset Data</div>
+                                            <div class="text-xs">Hapus semua data permanen</div>
+                                        </div>
+                                    </button>
+                                    
+                                    <button class="w-full text-left p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors text-gray-700 dark:text-gray-300 flex items-center gap-3">
+                                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" class="text-yellow-500">
+                                            <use href="#help-icon" />
+                                        </svg>
+                                        <div>
+                                            <div class="font-medium">Bantuan</div>
+                                            <div class="text-xs text-gray-500 dark:text-gray-400">FAQ & panduan aplikasi</div>
+                                        </div>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="bg-white dark:bg-gray-800 p-6 lg:p-8 rounded-xl border border-gray-200 dark:border-gray-700">
+                                <h3 class="font-semibold text-gray-800 dark:text-white mb-4">Statistik Aktivitas</h3>
+                                <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                    <div class="stat-card bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-blue-600 dark:text-blue-400">${totalActivities}</div>
+                                        <div class="text-xs text-blue-600 dark:text-blue-400 mt-1">Total Kegiatan</div>
+                                    </div>
+                                    
+                                    <div class="stat-card bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-green-600 dark:text-green-400">${completedCount}</div>
+                                        <div class="text-xs text-green-600 dark:text-green-400 mt-1">Kegiatan Selesai</div>
+                                    </div>
+                                    
+                                    <div class="stat-card bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-purple-600 dark:text-purple-400">${totalTryouts}</div>
+                                        <div class="text-xs text-purple-600 dark:text-purple-400 mt-1">Tryout Diinput</div>
+                                    </div>
+                                    
+                                    <div class="stat-card bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-orange-600 dark:text-orange-400">${avgTryoutScore}</div>
+                                        <div class="text-xs text-orange-600 dark:text-orange-400 mt-1">Rata-rata Skor</div>
+                                    </div>
+                                    
+                                    <div class="stat-card bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-red-600 dark:text-red-400">${state.userData.streak}</div>
+                                        <div class="text-xs text-red-600 dark:text-red-400 mt-1">Streak Harian</div>
+                                    </div>
+                                    
+                                    <div class="stat-card bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-900/20 dark:to-indigo-800/20 p-4 rounded-lg text-center">
+                                        <div class="text-2xl font-bold text-indigo-600 dark:text-indigo-400">${totalHours}h ${totalMinutes}m</div>
+                                        <div class="text-xs text-indigo-600 dark:text-indigo-400 mt-1">Total Waktu</div>
+                                    </div>
+                                </div>
+                                
+                                ${totalActivities === 0 ? `
+                                    <div class="text-center py-6">
+                                        <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="2" class="text-gray-400 mx-auto mb-3">
+                                            <use href="#activity-icon" />
+                                        </svg>
+                                        <p class="text-gray-500 dark:text-gray-400">Belum ada data aktivitas</p>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderBottomNav() {
+            const navItems = [
+                { id: 'home', icon: 'home', label: 'Beranda' },
+                { id: 'input', icon: 'plus', label: 'Input' },
+                { id: 'analysis', icon: 'chart', label: 'Analisis' },
+                { id: 'profile', icon: 'user', label: 'Profil' }
+            ];
+
+            return navItems.map(item => `
+                <button onclick="changeView('${item.id}')" class="flex flex-col items-center py-2 px-4 transition-colors ${
+                    state.currentView === item.id
+                        ? 'text-blue-600 dark:text-blue-400'
+                        : 'text-gray-500 dark:text-gray-400'
+                }">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+                        <use href="#${item.icon}-icon" />
+                    </svg>
+                    <span class="text-xs mt-1">${item.label}</span>
+                </button>
+            `).join('');
+        }
+
+        function renderDesktopNav() {
+            const navItems = [
+                { id: 'home', icon: 'home', label: 'Beranda' },
+                { id: 'input', icon: 'plus', label: 'Input Data' },
+                { id: 'analysis', icon: 'chart', label: 'Analisis Tryout' },
+                { id: 'profile', icon: 'user', label: 'Profil & Pengaturan' }
+            ];
+
+            return navItems.map(item => `
+                <button onclick="changeView('${item.id}')" class="sidebar-nav-item ${state.currentView === item.id ? 'active' : ''}">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                        <use href="#${item.icon}-icon" />
+                    </svg>
+                    <span class="text-sm">${item.label}</span>
+                </button>
+            `).join('');
+        }
+
+        function changeView(view) {
+            state.previousView = state.currentView;
+            state.currentView = view;
+            render();
+            
+            if (['home', 'input', 'analysis', 'profile', 'all-schedules'].includes(view)) {
+                window.scrollTo(0, 0);
+            }
+        }
+
+        function render() {
+            let content = '';
+            switch (state.currentView) {
+                case 'home':
+                    content = HomeView();
+                    break;
+                case 'all-schedules':
+                    content = AllSchedulesView();
+                    break;
+                case 'input':
+                    content = InputView();
+                    break;
+                case 'analysis':
+                    content = AnalysisView();
+                    break;
+                case 'profile':
+                    content = ProfileView();
+                    break;
+                default:
+                    content = HomeView();
+            }
+
+            document.getElementById('main-content').innerHTML = content;
+            
+            const bottomNav = document.getElementById('bottom-nav');
+            if (bottomNav) {
+                bottomNav.innerHTML = renderBottomNav();
+            }
+            
+            const desktopNav = document.getElementById('desktop-nav');
+            if (desktopNav) {
+                desktopNav.innerHTML = renderDesktopNav();
+            }
+            
+            // Update sidebar user info
+            const sidebarAvatar = document.getElementById('sidebar-avatar');
+            const sidebarName = document.getElementById('sidebar-name');
+            
+            if (sidebarAvatar) {
+                sidebarAvatar.src = state.userData.avatar;
+            }
+            
+            if (sidebarName) {
+                sidebarName.textContent = `Halo, ${state.userData.name.split(' ')[0]}`;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (state.userData.theme === 'dark') {
+                document.documentElement.classList.add('dark');
+            }
+            
+            updateThemeUI();
+            
+            document.getElementById('confirm-delete').addEventListener('click', confirmDelete);
+            document.getElementById('confirm-reset').addEventListener('click', confirmReset);
+            
+            render();
+        });
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('/sw.js').then(function(registration) {
+                    console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                }, function(err) {
+                    console.log('ServiceWorker registration failed: ', err);
+                });
+            });
+        }
+
+        function requestNotificationPermission() {
+            if ('Notification' in window && 'serviceWorker' in navigator) {
+                Notification.requestPermission().then(function(permission) {
+                    if (permission === 'granted') {
+                        console.log('Notification permission granted.');
+                    }
+                });
+            }
+        }
+
+        document.addEventListener('click', function() {
+            requestNotificationPermission();
+        });
+    </script>
+</body>
+</html>
